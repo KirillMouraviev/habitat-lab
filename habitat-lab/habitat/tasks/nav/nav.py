@@ -1335,3 +1335,30 @@ class NavigationTask(EmbodiedTask):
 
     def _check_episode_is_active(self, *args: Any, **kwargs: Any) -> bool:
         return not getattr(self, "is_stop_called", False)
+
+@registry.register_task(name="Nav-v0-no-finish-on-stop")
+class NavigationTaskNoStop(EmbodiedTask):
+    def __init__(
+        self,
+        config: "DictConfig",
+        sim: Simulator,
+        dataset: Optional[Dataset] = None,
+    ) -> None:
+        super().__init__(config=config, sim=sim, dataset=dataset)
+
+    def overwrite_sim_config(self, sim_config: Any, episode: Episode) -> Any:
+        sim_config.scene = episode.scene_id
+        if (
+            episode.start_position is not None
+            and episode.start_rotation is not None
+        ):
+            agent_config = get_agent_config(sim_config)
+            agent_config.start_position = episode.start_position
+            agent_config.start_rotation = [
+                float(k) for k in episode.start_rotation
+            ]
+            agent_config.is_set_start_state = True
+        return sim_config
+
+    def _check_episode_is_active(self, *args: Any, **kwargs: Any) -> bool:
+        return True
